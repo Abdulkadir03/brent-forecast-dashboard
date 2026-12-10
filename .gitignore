@@ -1,0 +1,25 @@
+# Brent forecast dashboard - ignore rules
+.env
+.venv/
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+.ruff_cache/
+.pytest_cache/
+*.egg-info/
+.vscode/
+Untitled*.ipynb
+
+# Office temp and lock files
+~$*
+*.tmp
+
+# Source documents (keep local, not in the repo)
+*.docx
+
+# Raw third-party data: commit the download scripts, not the files (licence rules).
+data/raw/*
+!data/raw/.gitkeep
+data/interim/*
+!data/interim/.gitkeep
+data/processed/*.duckdb
