@@ -21,7 +21,7 @@ import pandas as pd
 
 from brentcast import validation as v
 from brentcast.ingestion.common import latest_raw
-from brentcast.ingestion.registry import SERIES, Series
+from brentcast.ingestion.registry import SERIES, Series, public_keys
 from brentcast.paths import PROCESSED
 
 
@@ -133,6 +133,13 @@ def build_from_frames(con: duckdb.DuckDBPyConnection, frames: dict[str, pd.DataF
     con.register("tmp_long", long_df)
     con.execute("CREATE OR REPLACE TABLE clean.series_long AS SELECT * FROM tmp_long")
     con.unregister("tmp_long")
+
+    # Public view: only series whose licence allows public display or export (registry `public`).
+    # The public dashboard and any published export must read from here, never from clean.*.
+    con.execute("CREATE SCHEMA IF NOT EXISTS public")
+    keys = ", ".join("'" + k + "'" for k in public_keys())
+    con.execute("CREATE OR REPLACE VIEW public.series_long AS "
+                f"SELECT * FROM clean.series_long WHERE key IN ({keys})")
 
     if "brent_eia" in frames and "wti_eia" in frames:
         con.execute(CLEAN_SQL)

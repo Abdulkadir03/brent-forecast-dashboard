@@ -97,3 +97,19 @@ def test_connection_usable_after_build_for_more_work():
     con = con_built()
     con.register("tmp_after", pd.DataFrame({"a": [1]}))
     assert con.execute("SELECT count(*) FROM tmp_after").fetchall()[0][0] == 1
+
+
+def test_private_series_excluded_from_public_view():
+    from brentcast.ingestion.registry import BY_KEY, SERIES, private_keys, public_keys
+    assert not BY_KEY["rig_us_total"].public and not BY_KEY["rig_us_oil"].public
+    assert set(private_keys()) == {"rig_us_total", "rig_us_oil"}
+    assert all(s.public for s in SERIES if s.source != "manual")
+    fr = frames()
+    fr["rig_us_total"] = pd.DataFrame({"date": pd.to_datetime(["2024-01-05", "2024-01-12"]),
+                                       "value": [620.0, 618.0]})
+    con = con_built(fr)
+    clean_keys = {r[0] for r in con.execute("SELECT DISTINCT key FROM clean.series_long").fetchall()}
+    public = {r[0] for r in con.execute("SELECT DISTINCT key FROM public.series_long").fetchall()}
+    assert "rig_us_total" in clean_keys and "rig_us_total" not in public
+    assert public == clean_keys - {"rig_us_total"}
+    assert set(public_keys()) >= public

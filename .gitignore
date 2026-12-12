@@ -29,3 +29,5 @@ data/processed/*.duckdb
 check_build.py
 *.zip
 data/processed/*.wal
+
+check_rig.py

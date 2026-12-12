@@ -58,3 +58,10 @@ One table per series key (`raw.brent_eia`, `raw.wti_eia`, `raw.brent_fred`, ...)
 - Source files are long format (one row per county/basin/trajectory/week); weekly totals are sums of US rows.
 - Files overlap (2013-Aug 2025 and 2024-2026); the newest registered file wins, differences are reported.
 - Pre-2013 weekly US TOTAL comes from the Jan 2000 .xlsb file (sheet 'US L & OS Split by State', TOTAL US column); oil/gas split before 2013 is not loaded.
+
+## Public vs private series
+Each series in the registry has a `public` flag. `public.series_long` (a view) holds only series whose
+licence allows public display and export. Currently private: `rig_us_total` and `rig_us_oil`
+(Baker Hughes terms prohibit redistribution without written consent). The public dashboard and published
+exports must read from `public.*`, never from `clean.*`. To make a series public after obtaining
+permission, set `public=True` in `ingestion/registry.py` and rebuild.

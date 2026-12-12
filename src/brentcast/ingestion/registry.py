@@ -21,6 +21,7 @@ class Series:
     route: str = ""     # EIA API v2 route (EIA only)
     release_lag_note: str = ""
     lag_days: int = 1
+    public: bool = True   # False = local modelling only; excluded from the public dashboard and exports
 
 
 SERIES: list[Series] = [
@@ -52,9 +53,19 @@ SERIES: list[Series] = [
     # Manual downloads (Baker Hughes). Parsed by ingestion/rigcount.py after `brentcast register`.
     Series("rig_us_total", "manual", "US_TOTAL", "weekly", "supply-response feature",
            release_lag_note="Published Fridays ~1pm ET on the publish date (some holiday weeks differ); "
-                            "date column IS the publish date; +1 day buffer", lag_days=1),
+                            "date column IS the publish date; +1 day buffer", lag_days=1,
+           public=False),   # Baker Hughes terms: no redistribution without written consent
     Series("rig_us_oil", "manual", "US_OIL", "weekly", "supply-response feature (oil rigs)",
-           release_lag_note="As rig_us_total", lag_days=1),
+           release_lag_note="As rig_us_total", lag_days=1, public=False),
 ]
 
 BY_KEY = {s.key: s for s in SERIES}
+
+
+def public_keys() -> list[str]:
+    """Series that may appear in the public dashboard and published exports."""
+    return [s.key for s in SERIES if s.public]
+
+
+def private_keys() -> list[str]:
+    return [s.key for s in SERIES if not s.public]
