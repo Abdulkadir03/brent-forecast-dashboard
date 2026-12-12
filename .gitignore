@@ -23,3 +23,9 @@ data/raw/*
 data/interim/*
 !data/interim/.gitkeep
 data/processed/*.duckdb
+
+*.zip
+
+check_build.py
+*.zip
+data/processed/*.wal

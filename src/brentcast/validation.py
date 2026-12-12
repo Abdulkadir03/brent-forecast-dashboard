@@ -11,6 +11,7 @@ import pandas as pd
 RANGES = {
     "RBRTE": (5, 200), "DCOILBRENTEU": (5, 200),
     "RWTC": (-50, 200), "DCOILWTICO": (-50, 200),
+    "US_TOTAL": (100, 2600), "US_OIL": (30, 2200),   # weekly US rig counts (2020 low was ~244)
 }
 
 
