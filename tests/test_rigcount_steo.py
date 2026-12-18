@@ -215,7 +215,7 @@ def test_release_date_standard_and_typo_and_label_in_other_column():
     assert steo._find_release_date(title) is None                           # month + year only: not a date
 
 
-def test_missing_release_date_falls_back_to_month_end(tmp_path):
+def test_missing_release_date_uses_first_thursday_rule(tmp_path):
     f = tmp_path / "jan19_base.xlsx"
     make_steo(f)                                                            # dec26 layout, then remove the date
     from openpyxl import load_workbook
@@ -227,8 +227,16 @@ def test_missing_release_date_falls_back_to_month_end(tmp_path):
                 c.value = None
     wb.save(f)
     df = steo.parse_brent_edition(f)
-    assert (df["release_source"] == "fallback_month_end").all()
-    assert (df["release_date"] == pd.Timestamp("2019-01-31")).all()
+    assert (df["release_source"] == "first_thursday_rule").all()
+    assert (df["release_date"] == pd.Timestamp("2019-01-03")).all()         # first Thursday of Jan 2019
+    assert (df["available_date"] == pd.Timestamp("2019-01-08")).all()       # the Tuesday after
+
+
+def test_first_thursday_rule_reproduces_known_publication_dates():
+    known = {"2026-12-01": "2026-12-08", "2023-06-01": "2023-06-06", "2024-07-01": "2024-07-09",
+             "2025-04-01": "2025-04-08", "2025-01-01": "2025-01-14", "2026-01-01": "2026-01-13", "2026-03-01": "2026-03-10", "2022-10-01": "2022-10-11"}
+    for month, pub in known.items():
+        assert steo._publication_date(steo._first_thursday(pd.Timestamp(month))) == pd.Timestamp(pub)
 
 
 def test_publication_date_is_tuesday_after_forecast_date(tmp_path):

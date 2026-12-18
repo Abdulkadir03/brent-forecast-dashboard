@@ -161,6 +161,13 @@ def _publication_date(forecast_date):
     return forecast_date + pd.Timedelta(days=days)
 
 
+def _first_thursday(month_start):
+    """First Thursday of the month; in January a Thursday on the 1st or 2nd is skipped (holiday
+    delay, seen in jan25 and jan26)."""
+    d = month_start + pd.Timedelta(days=(3 - month_start.weekday()) % 7)
+    return d + pd.Timedelta(days=7) if (month_start.month == 1 and d.day <= 2) else d
+
+
 def parse_brent_edition(path):
     """Brent monthly values from one STEO edition: edition, release_date, month_start, brent,
     is_forecast, horizon_months, available_date."""
@@ -178,9 +185,10 @@ def parse_brent_edition(path):
     ed = pd.Timestamp(2000 + int(name[3:]), MONTHS.index(name[:3]) + 1, 1)
     release, release_source = _find_release_date(rows), "file"
     if release is None:
-        # Conservative: treat the edition as public only from the END of its month (real releases
-        # come in the first two weeks), so a backtest can never use it early.
-        release, release_source = ed + pd.offsets.MonthEnd(0), "fallback_month_end"
+        # No readable date in the file (all editions Jan 2019 to Sep 2022). Use the rule seen in the
+        # 51 editions that do print it: forecast date = first Thursday of the month, published the
+        # following Tuesday (matches every one of them; see _first_thursday).
+        release, release_source = _first_thursday(ed), "first_thursday_rule"
 
     month_i = next((i for i, r in enumerate(rows[:12]) if sum(_is_month_cell(c) for c in r[2:]) >= 6), None)
     if month_i is None:
@@ -220,7 +228,7 @@ def parse_brent_edition(path):
     df.insert(1, "release_date", release)
     df["is_forecast"] = df["month_start"] >= ed            # assumption: edition month is first forecast month
     df["horizon_months"] = (df["month_start"].dt.year - ed.year) * 12 + (df["month_start"].dt.month - ed.month)
-    df["available_date"] = _publication_date(release) if release_source == "file" else release
+    df["available_date"] = _publication_date(release)
     df["release_source"] = release_source
     return df
 
@@ -242,7 +250,7 @@ def load_all():
     out = pd.concat(parts, ignore_index=True)
     fb = out.loc[out["release_source"] != "file", "edition"].nunique()
     if fb:
-        print(f"  (STEO: {fb} editions had no readable release date; end of edition month assumed)")
+        print(f"  (STEO: {fb} editions had no readable release date; first-Thursday rule used)")
     return out
 
 

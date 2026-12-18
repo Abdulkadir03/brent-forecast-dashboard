@@ -30,7 +30,7 @@ COLUMN = {"rig_us_total": "us_total", "rig_us_oil": "us_oil", "rig_us_gas": "us_
 
 def _thu_fri_share(d: pd.Series) -> float:
     d = d.dropna()
-    return float(d.dt.weekday.isin([3, 4]).mean()) if len(d) else 0.0
+    return float(d.dt.day_of_week.isin([3, 4]).mean()) if len(d) else 0.0
 
 
 def to_dates(s: pd.Series) -> pd.Series:
@@ -57,7 +57,7 @@ def parse_weekly_long(path: str | Path) -> pd.DataFrame:
     xl = pd.ExcelFile(path, engine="openpyxl")
     if SHEET not in xl.sheet_names:
         raise ValueError(f"{Path(path).name}: sheet '{SHEET}' not found; sheets are {xl.sheet_names}")
-    raw = xl.parse(SHEET, header=None)
+    raw = pd.read_excel(xl, sheet_name=SHEET, header=None)
     header_row = next((i for i in range(min(40, len(raw)))
                        if raw.iloc[i].fillna("").astype(str).str.strip().str.lower().eq("country").any()), None)
     if header_row is None:

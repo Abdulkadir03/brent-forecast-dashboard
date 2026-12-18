@@ -7,6 +7,7 @@
   brentcast steo-fetch [--start YYYY-MM] download past STEO editions to data/raw/manual/steo/
   brentcast steo-check                   compare STEO history to EIA daily Brent (run after build)
   brentcast steo-inspect FILE            show sheets and Brent rows of one STEO file
+  brentcast backtest-weekly [--first D]  rolling-origin weekly backtest -> data/processed/forecasts_weekly.parquet
 """
 from __future__ import annotations
 
@@ -100,6 +101,21 @@ def cmd_steo_check() -> int:
     return 0
 
 
+def cmd_backtest_weekly(first: str, last: str | None) -> int:
+    import duckdb
+    from brentcast.backtest import data as D
+    from brentcast.backtest.engine import run_weekly
+    from brentcast.models.ets_arima import default_models
+    from brentcast.paths import PROCESSED
+    con = duckdb.connect(str(PROCESSED / "brent.duckdb"), read_only=True)
+    daily = D.load_daily(con)
+    fc = run_weekly(daily, default_models(), first_origin=first, last_origin=last)
+    out = PROCESSED / "forecasts_weekly.parquet"
+    fc.to_parquet(out, index=False)
+    print(f"[OK] {len(fc)} forecasts, {fc['origin_week'].nunique()} origins -> {out}")
+    return 0
+
+
 def main(argv=None) -> int:
     p = argparse.ArgumentParser(prog="brentcast")
     sub = p.add_subparsers(dest="cmd", required=True)
@@ -118,6 +134,9 @@ def main(argv=None) -> int:
     sub.add_parser("steo-check", help="compare STEO history with EIA daily Brent (after `build`)")
     pn = sub.add_parser("steo-inspect", help="print sheet names and Brent rows of a STEO file")
     pn.add_argument("file")
+    pb = sub.add_parser("backtest-weekly", help="weekly rolling-origin backtest (naive, drift, ETS, ARIMA)")
+    pb.add_argument("--first", default="2012-01-06", help="first origin week-ending Friday")
+    pb.add_argument("--last", default=None)
     a = p.parse_args(argv)
     if a.cmd == "ingest":
         return cmd_ingest(a.source)
@@ -129,6 +148,8 @@ def main(argv=None) -> int:
         return cmd_steo_fetch(a.start, a.end)
     if a.cmd == "steo-check":
         return cmd_steo_check()
+    if a.cmd == "backtest-weekly":
+        return cmd_backtest_weekly(a.first, a.last)
     if a.cmd == "steo-inspect":
         return cmd_steo_inspect(a.file)
     return cmd_register(a.key, a.file, a.url, a.note)
